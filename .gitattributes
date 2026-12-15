@@ -1,0 +1,4 @@
+# Keep line endings as committed (bash scripts break with CRLF)
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.rc text eol=crlf

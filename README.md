@@ -1,4 +1,4 @@
-# ABGo!NX
+<h1 align="center">ABGo!NX</h1>
 
 An unofficial port of **Angry Birds Go!** (v1.8.7) to **Windows PC** and **Nintendo Switch** (homebrew NRO or installable NSP).
 

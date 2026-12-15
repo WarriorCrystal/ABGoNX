@@ -1,0 +1,19 @@
+# Engine functions replaced by host C code in port/mods/*.c.
+# The translator emits each original as f_<addr>_orig (callable from the replacement).
+0x23c2b8   # CGameUpdater::OnCheckForUpdateComplete -> always "up to date" (mods/offline.c)
+0x8ebf74 # restore_core_regs: the unwinder's jump to a landing pad
+0x16f5f4 # CPlayer::ProcessInput -> keyboard/controller steering (mods/input.c)
+0x25ba3c # CDebugManager::GetDebugBool -> free purchases (mods/cheats.c)
+0x177b24 # CPlayerInfo::IsJengaUnlocked -> always (mods/cheats.c)
+0x13f438 # CMetagameManager::ReadKartTypeDataFromXML -> cheaper gem karts (mods/cheats.c)
+0x16fea0 # CPlayer::UpdateSlingshotLaunch -> note the slingshot phase (mods/input.c)
+0x3548d4 # CXGSFE_HUDPlayerElements::ProcessInput -> RT / E triggers the ability (mods/input.c)
+0x871278 # AES::Encrypt -> native AES (mods/aes.c)
+0x8797f0 # AES::Decrypt -> native AES (mods/aes.c)
+0x29e53c # CXGSFE_InGameScreen::Process -> Start toggles the pause menu (mods/input.c)
+0x4283f0 # XGSPresentScene -> engine frame limiter off; the port caps fps (mods/perf.c)
+0x818e94 # rcs::analytics::EventDispatcher::processPendingEvents -> drop the events, no upload (mods/offline.c)
+0x44961c # CXGSSCUtil::DoesFileExist -> no file read for the check (mods/perf.c, posix.c mmap)
+0x4028a0 # CXGSModel::ProcessPhysiqueVert -> native CPU skinning (mods/skin.c)
+0x44a038 # CXGSTextureAtlas::GetTilePosition -> cached by name (mods/atlas.c)
+0x239dbc # CDeviceConfig::LoadDeviceConfigFile -> ABGO_DEVCFG overrides (mods/devcfg.c)

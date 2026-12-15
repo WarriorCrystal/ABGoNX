@@ -1,0 +1,18 @@
+# Made by build.ps1: toolchains, what comes from your APK, the recompiled engine, build output
+/tools/
+/work/
+/dist/
+/port/gen/
+/port/gen.staging/
+/port/build/
+/port/landing_pads.txt
+/port/pc/abgo.ico
+/port/switch/icon.jpg
+
+# Never commit game files or console keys
+*.apk
+*.so
+*.keys
+*.nro
+*.nsp
+data.save

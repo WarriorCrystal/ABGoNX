@@ -4,7 +4,7 @@ An unofficial port of **Angry Birds Go!** (v1.8.7) to **Windows PC** and **Ninte
 
 The game's engine is a 32-bit ARM library, `libABK.so`. This project turns that machine code into portable C (static recompilation), then runs it on a small "fake Android" layer built on SDL2. The game logic is the original. What's new is the platform layer, controller support, offline fixes and performance work.
 
-From my personal testing, the game seems to be fully playable and completable with minor to no issues/
+From my personal testing, the game seems to be fully playable and completable with minor to no issues.
 
 This repository contains **no game code or files**. The build makes everything from your own copy of the game's APK.
 

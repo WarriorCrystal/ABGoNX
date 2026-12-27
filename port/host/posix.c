@@ -59,7 +59,7 @@ static _Thread_local u32 t_tid;
 static u32 g_next_tid = 1;
 u32 posix_tid(void) { if (!t_tid) t_tid = g_next_tid++; return t_tid; }
 
-typedef struct { u32 tid, start, arg, retval; int done; Ctx *ctx; jmp_buf exit_jmp; } GThread;
+typedef struct { u32 tid, start, arg, retval; int done, live; u32 stack; Ctx *ctx; pthread_t host; jmp_buf exit_jmp; } GThread;
 static GThread *g_threads[1024];
 static _Thread_local GThread *t_self;
 
@@ -77,21 +77,45 @@ static void *thread_main(void *p) {
     return NULL;
 }
 
+// Frees what ended threads held (host thread and stack, guest stack, context). The host threads are joined here
+// instead of detached because libnx has no pthread_detach: there, each ended thread would keep its 8 MB stack and
+// its place in the process's thread limit until creating one more fails (the game starts threads all the time, e.g.
+// for every login attempt). Called with the GIL held; a thread that is "done" doesn't take the GIL again.
+static void reap_threads(void) {
+    for (int i = 0; i < 1024; i++) {
+        GThread *t = g_threads[i];
+        if (!t || !t->live || !t->done) continue;
+        pthread_join(t->host, NULL);
+        rt_free_ctx(t->ctx, t->stack);
+        t->ctx = NULL; t->live = 0;                    // the entry stays for a guest pthread_join
+    }
+}
+
 IMPL(pthread_create) {      // (pthread_t *thread, const pthread_attr_t *attr, start, arg)
     u32 stack = 1u << 20;
     if (ARG(1) && MRD4(ARG(1) + 8)) stack = MRD4(ARG(1) + 8);
     if (stack < (256u << 10)) stack = 256u << 10;
+    stack = (stack + 15) & ~15u;
+    reap_threads();
+    for (int i = 0; i < 1024 && g_threads[g_next_tid & 1023] && g_threads[g_next_tid & 1023]->live; i++) g_next_tid++;
     GThread *t = calloc(1, sizeof *t);
     t->tid = g_next_tid++; t->start = ARG(2); t->arg = ARG(3);
     t->ctx = rt_new_ctx(stack);
-    g_threads[t->tid & 1023] = t;
-    MWR4(ARG(0), t->tid);
-    pthread_t h;
+    t->stack = RD4(t->ctx, REG_sp) - stack;
     pthread_attr_t at;
     pthread_attr_init(&at);
     pthread_attr_setstacksize(&at, 8u << 20);          // host stack: recompiled frames are big
-    if (pthread_create(&h, &at, thread_main, t)) { RET(B_EAGAIN); return; }
-    pthread_detach(h);
+    int err = pthread_create(&t->host, &at, thread_main, t);     // (it waits for the GIL, held here)
+    pthread_attr_destroy(&at);
+    if (err) {
+        fprintf(stderr, "[posix] creating thread %u failed (%d)\n", t->tid, err);
+        rt_free_ctx(t->ctx, t->stack); free(t);
+        RET(B_EAGAIN); return;
+    }
+    t->live = 1;
+    free(g_threads[t->tid & 1023]);                    // an ended thread, 1024 ids ago
+    g_threads[t->tid & 1023] = t;
+    MWR4(ARG(0), t->tid);
     fprintf(stderr, "[posix] thread %u started at %08x\n", t->tid, t->start);
     RET(0);
 }

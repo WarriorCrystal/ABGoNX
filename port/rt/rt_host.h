@@ -40,6 +40,7 @@ void rt_set_current(Ctx *c);
 int rt_init(const char *image_path, const char *imports_path);
 u32 rt_guest_call(Ctx *c, u32 addr, int nargs, const u32 *args);
 Ctx *rt_new_ctx(u32 stack_size);
+void rt_free_ctx(Ctx *c, u32 stack);      // stack = the block rt_new_ctx allocated (its lowest address)
 u32 g_malloc(u32 size);
 void g_free(u32 p);
 u32 g_strdup_host(const char *s);

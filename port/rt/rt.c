@@ -458,11 +458,19 @@ void rt_set_current(Ctx *c) { t_ctx = c; }
 
 Ctx *rt_new_ctx(u32 stack_size) {
     Ctx *c = calloc(1, sizeof(Ctx));
-    c->depth = (u32)g_ndbg;
-    if (g_ndbg < 256) g_dbg[g_ndbg++].c = c;
+    int i = 0;
+    while (i < g_ndbg && g_dbg[i].c) i++;               // reuse the entry of a thread that has ended
+    if (i < 256) { if (i == g_ndbg) g_ndbg++; g_dbg[i].c = c; }
+    c->depth = (u32)i;
+    stack_size = (stack_size + 15) & ~15u;
     u32 stack = g_malloc(stack_size);
-    WR4(c, REG_sp, (stack + stack_size) & ~15u);
+    WR4(c, REG_sp, stack + stack_size);
     return c;
+}
+void rt_free_ctx(Ctx *c, u32 stack) {
+    if (c->depth < 256 && g_dbg[c->depth].c == c) memset(&g_dbg[c->depth], 0, sizeof g_dbg[0]);
+    g_free(stack);
+    free(c);
 }
 
 u32 rt_guest_call(Ctx *c, u32 addr, int nargs, const u32 *args) {
